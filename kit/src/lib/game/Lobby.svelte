@@ -15,7 +15,7 @@
     const seq=++listSeq;
     try {
       const list=(await api('/api/questions'+(adult?'?adult=1':''))).files;
-      if (seq===listSeq) files=list;
+      if (seq===listSeq) { files=list; error=''; }
     } catch(e) { if (seq===listSeq) error=message(e); }
   }
   onMount(async () => {
@@ -24,7 +24,7 @@
   });
   function onAdultChange(event: Event) {
     adult=(event.currentTarget as HTMLInputElement).checked;
-    void refresh();
+    if (adult) void refresh();
     if (!adult && loadedName && isAdultFile(loadedName)) { raw=''; loadedName=null; loadSeq++; }
   }
   function onInput() { loadedName=null; loadSeq++; }
