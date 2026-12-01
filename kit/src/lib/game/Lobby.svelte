@@ -2,11 +2,33 @@
   import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { api } from './client.js';
+  const DEFAULT_FILE='sample.txt';
   let adult=$state(false), raw=$state(''), files=$state<{ name: string }[]>([]), error=$state(''), busy=$state(false);
-  onMount(() => { api('/api/questions').then(data => files=data.files).catch(e => error=e.message); });
-  async function load(name: string) { try { raw=(await api('/api/questions/'+encodeURIComponent(name))).content; error=''; } catch(e) { error=e instanceof Error ? e.message : String(e); } }
+  let loaded=$state<{ name: string; content: string } | null>(null);
+  const isAdultFile=(name: string) => name.startsWith('18_');
+  const label=(name: string) => isAdultFile(name) ? name.slice(3)+' (18+)' : name;
+  async function refresh() {
+    try { files=(await api('/api/questions'+(adult?'?adult=1':''))).files; } catch(e) { error=e instanceof Error ? e.message : String(e); }
+  }
+  onMount(async () => {
+    await refresh();
+    if (!raw.trim() && files.some(f => f.name===DEFAULT_FILE)) await load(DEFAULT_FILE);
+  });
+  function onAdultChange() {
+    void refresh();
+    if (!adult && loaded && isAdultFile(loaded.name)) {
+      if (raw===loaded.content) raw='';
+      loaded=null;
+    }
+  }
+  async function load(name: string) {
+    try {
+      const content=(await api('/api/questions/'+encodeURIComponent(name)+(adult?'?adult=1':''))).content;
+      raw=content; loaded={ name, content }; error='';
+    } catch(e) { error=e instanceof Error ? e.message : String(e); }
+  }
   async function create() {
-    if (!adult || busy || !raw.trim()) return;
+    if (busy || !raw.trim()) return;
     busy=true; error='';
     try {
       const {gameId}=await api('/api/game',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({questions:raw.split('\n').map(x=>x.trim()).filter(Boolean)})});
@@ -24,10 +46,10 @@
   <aside class="privacy" aria-label="Privacy">
     <strong>No account required.</strong> The game saves your questions, answers, comments, and a generated player ID so you can resume and view results. Please don’t enter sensitive or identifying information.
   </aside>
-  <label class="row"><input type="checkbox" bind:checked={adult} /> I'm 18+</label>
+  <label class="row"><input type="checkbox" bind:checked={adult} onchange={onAdultChange} /> I'm 18+</label>
   <textarea bind:value={raw} rows="8" placeholder="Enter questions, one per line"></textarea>
-  {#if files.length}<div class="server-files">Or pick from server files: <div class="row wrap">{#each files as f (f.name)}<button class="secondary" onclick={() => load(f.name)}>{f.name}</button>{/each}</div></div>{/if}
-  <div class="row"><button disabled={!adult || !raw.trim() || busy} onclick={create}>Create Game</button></div>
+  {#if files.length}<div class="server-files">Or pick from server files: <div class="row wrap">{#each files as f (f.name)}<button class="secondary" onclick={() => load(f.name)}>{label(f.name)}</button>{/each}</div></div>{/if}
+  <div class="row"><button disabled={!raw.trim() || busy} onclick={create}>Create Game</button></div>
   {#if error}<p role="alert">{error}</p>{/if}
 </main>
 
