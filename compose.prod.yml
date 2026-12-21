@@ -2,7 +2,10 @@ name: tlg
 services:
   app:
     image: ${TLG_KIT_IMAGE:-tlg-kit:svelte-only}
-    build: ./kit
+    build:
+      context: ./kit
+      args:
+        NODE_VERSION: ${NODE_VERSION:?set NODE_VERSION in .env}
     environment:
       DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL}
       ORIGIN: https://tlg.${DOMAIN:-site.example}

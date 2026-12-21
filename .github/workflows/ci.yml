@@ -12,9 +12,14 @@ jobs:
       POSTGRES_DB: game_db
     steps:
       - uses: actions/checkout@v4
+      - name: Configure Node.js
+        id: node
+        run: |
+          cp .env.example .env
+          printf 'version=%s\n' "$(awk -F= '$1 == "NODE_VERSION" {print $2}' .env)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@v4
         with:
-          node-version: 26.13.1
+          node-version: ${{ steps.node.outputs.version }}
       - name: Install app and test dependencies
         working-directory: kit
         run: npm ci

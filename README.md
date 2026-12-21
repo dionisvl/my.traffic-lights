@@ -24,14 +24,14 @@ Features own their code under `kit/src/lib/`:
 
 ## Production
 
-Configure `.env` using `.env.example` and generate a strong `POSTGRES_PASSWORD`; there is no production default. `DATABASE_URL` must point to `tlg-db` and use a dedicated database role with SELECT, INSERT and UPDATE on the game tables and USAGE on the answer ID sequence. On an empty database, apply `kit/schema.sql` as the database owner and grant these permissions before starting the app. Existing databases do not need reinitialization.
+Configure `.env` using `.env.example` and generate a strong `POSTGRES_PASSWORD`; there is no production default. If you already have a `.env`, add `NODE_VERSION` from `.env.example` without replacing your existing settings. `DATABASE_URL` must point to `tlg-db` and use a dedicated database role with SELECT, INSERT and UPDATE on the game tables and USAGE on the answer ID sequence. On an empty database, apply `kit/schema.sql` as the database owner and grant these permissions before starting the app. Existing databases do not need reinitialization.
 
 ```sh
 docker compose -f compose.prod.yml up -d db
 docker compose -f compose.prod.yml up -d --build --wait app
 ```
 
-The external Traefik network must already exist. The `postgres19_data` volume stores all game data.
+The external Traefik network must already exist. The `postgres19_data` volume stores all game data. To change the Node.js version locally or in production, edit `NODE_VERSION` in that environment's `.env` and rebuild. CI uses the value in `.env.example`.
 
 ## Local development
 
@@ -41,7 +41,7 @@ Use a separate Compose project and a local `.env`. For a disposable local databa
 make up
 ```
 
-Open `http://localhost:3000`. Run `make test` with Node.js 26 for the game logic tests, or `npm --prefix kit run check` after `npm ci --prefix kit` to check Svelte and TypeScript. `make down` stops the local stack without deleting data.
+Open `http://localhost:3000`. Run `make test` with the Node.js version configured in `.env` for the game logic tests, or `npm --prefix kit run check` after `npm ci --prefix kit` to check Svelte and TypeScript. `make down` stops the local stack without deleting data.
 
 ### Browser tests
 
